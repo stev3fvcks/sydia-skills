@@ -165,12 +165,16 @@ AUTH="Authorization: Bearer $SYDIA_ADMIN_TOKEN"
 
 ## Client sources and how verification works
 ```
-deb [trusted=yes] https://repo.sydia.dev/main/ stable main
-deb [signed-by=/etc/apt/keyrings/example-repo.gpg] https://repo.sydia.dev/main/ stable main
+deb [trusted=yes] https://repo.sydia.dev/ stable main
+deb [signed-by=/etc/apt/keyrings/sydia.gpg] https://repo.sydia.dev/ stable main
 ```
 
-- The URL ends with the repository segment (`/main/`), then come the suite
-  (`stable`) and component (`main`).
+- The official instance is served at the host root (`https://repo.sydia.dev/`),
+  then come the suite (`stable`) and component (`main`). Self-hosted multi-repo
+  servers keep the repository segment (`https://host/<repo>/`); setting
+  `root_repo = "main"` in the config serves one repository at the root.
+- For the signed form, fetch the keyring first:
+  `curl -fsSL https://repo.sydia.dev/sydia-archive-keyring.gpg -o /etc/apt/keyrings/sydia.gpg`.
 - **Unsigned server:** clients need `[trusted=yes]`. That disables index
   signature checks, so anybody who can tamper with the response can serve
   packages. Acceptable only over HTTPS to a server you control; never on plain

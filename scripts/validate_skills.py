@@ -49,7 +49,6 @@ CANONICAL_REPO_NAMES = {
     "cydia-package-mcp": "sydia-package-mcp",
     "sydia-package-template": "sydia-package-template",
     "sydia-skills": "sydia-skills",
-    "sydia.dev": "sydia.dev",
     "stev3ui": "stev3ui",
 }
 CANONICAL_OWNER = "stev3fvcks"

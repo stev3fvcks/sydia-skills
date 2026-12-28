@@ -125,10 +125,13 @@ curl: `curl -fsS -X POST -H "Authorization: Bearer $SYDIA_ADMIN_TOKEN" "$SYDIA_S
    curl -fsS "$BASE/$FILENAME" -o /tmp/pool.deb
    shasum -a 256 /tmp/pool.deb "$DEB"
    ```
-5. **Client source line and refresh.** The repository URL ends with `/main/`, then suite `stable` and component `main`:
+5. **Client source line and refresh.** The official instance is served at the host root (`https://repo.sydia.dev/`), then suite `stable` and component `main` (self-hosted multi-repo servers without `root_repo` use `https://host/<repo>/`):
+   ```sh
+   curl -fsSL https://repo.sydia.dev/sydia-archive-keyring.gpg -o /etc/apt/keyrings/sydia.gpg
+   ```
    ```text
-   deb [trusted=yes] https://repo.sydia.dev/main/ stable main
-   deb [signed-by=/etc/apt/keyrings/example-repo.gpg] https://repo.sydia.dev/main/ stable main
+   deb [trusted=yes] https://repo.sydia.dev/ stable main
+   deb [signed-by=/etc/apt/keyrings/sydia.gpg] https://repo.sydia.dev/ stable main
    ```
    `[trusted=yes]` is required for an **unsigned** server and disables index verification — use it only over HTTPS. For a GPG-signed server (`[signing] key_id`) pin the key with `signed-by=` instead. Refresh sources on the device and confirm the new version appears.
 

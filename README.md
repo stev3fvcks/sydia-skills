@@ -10,10 +10,13 @@ Each skill is a standard [Agent Skills](https://agentskills.io) package — a
 imperative, workflow-oriented body. They work with opencode, Claude Code, and
 other agents that load skills from a `skills/` directory.
 
-> The official deployment lives at <https://repo.sydia.dev/main/> (served by
-> `sydia-server` through a Cloudflare Tunnel) with the landing page at
+> The official deployment lives at <https://repo.sydia.dev/> (served at the
+> host root by `sydia-server` through a Cloudflare Tunnel, GPG-signed, with its
+> archive keyring at <https://repo.sydia.dev/sydia-archive-keyring.gpg> and a
+> built-in repository website at the same URL). The landing page is
 > <https://sydia.dev>. The examples in these skills use `repo.sydia.dev`;
-> substitute your own host when self-hosting.
+> substitute your own host when self-hosting (self-hosted multi-repo servers
+> keep the `/<repo>/` path unless `root_repo` is configured).
 
 
 ## Catalog
@@ -106,7 +109,7 @@ request. See [CONTRIBUTING.md](CONTRIBUTING.md) before adding a skill.
 | Repository | What it is |
 | --- | --- |
 | [Sydia](https://github.com/stev3fvcks/Sydia) | SwiftUI iOS 18+ package manager app with the `SydiaCore` package. |
-| [sydia.dev](https://github.com/stev3fvcks/sydia.dev) | Landing page at <https://sydia.dev> served on Cloudflare Workers. |
+| sydia.dev *(private source)* | Landing page at <https://sydia.dev> served on Cloudflare Workers. |
 | [stev3ui](https://github.com/stev3fvcks/stev3ui) | Shared SwiftUI design system used by Sydia and fvcki0S. |
 | [sydia-server](https://github.com/stev3fvcks/sydia-server) | Self-hosted Rust/axum APT repository server. |
 | [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp) | MCP stdio server for health checks, package publishing, deletion and index rebuilds. |
