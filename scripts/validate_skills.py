@@ -48,6 +48,7 @@ CANONICAL_REPO_NAMES = {
     "sydia-package-mcp": "sydia-package-mcp",
     "cydia-package-mcp": "sydia-package-mcp",
     "sydia-package-template": "sydia-package-template",
+    "sydia-sdk": "sydia-sdk",
     "sydia-skills": "sydia-skills",
     "stev3ui": "stev3ui",
 }

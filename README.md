@@ -23,8 +23,8 @@ other agents that load skills from a `skills/` directory.
 
 | Skill | Use when | Pair with |
 | --- | --- | --- |
-| [sydia-repo-operations](skills/sydia-repo-operations/SKILL.md) | Running, configuring or hardening `sydia-server`; writing `sydia-server.toml`; generating/rotating admin tokens; enabling GPG signing; verifying `/healthz`, `Release`, `Packages` and pool endpoints with `curl`; diagnosing client refresh failures. | [sydia-server](https://github.com/stev3fvcks/sydia-server), [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp) |
-| [sydia-package-authoring](skills/sydia-package-authoring/SKILL.md) | Creating, validating and building a `.deb`: `control` fields, `layout/` payloads, maintainer scripts, deterministic builds, fixing validation errors and inspecting the result. | [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template), [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp) |
+| [sydia-repo-operations](skills/sydia-repo-operations/SKILL.md) | Running, configuring or hardening `sydia-server`; writing `sydia-server.toml`; generating/rotating admin tokens; enabling GPG signing; verifying `/healthz`, `Release`, `Packages` and pool endpoints with `curl`; pricing paid packages, configuring commerce/payment webhooks/Stripe, signed receipts, push notifications and plugin webhooks; diagnosing client refresh failures. | [sydia-server](https://github.com/stev3fvcks/sydia-server), [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp) |
+| [sydia-package-authoring](skills/sydia-package-authoring/SKILL.md) | Creating, validating and building a `.deb`: `control` fields, `layout/` payloads, maintainer scripts, deterministic builds, fixing validation errors and inspecting the result; selling the package through the sydia-server store with sydia-sdk (in-app purchase, receipts, device binding, push). | [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template), [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp), [sydia-sdk](https://github.com/stev3fvcks/sydia-sdk) |
 | [sydia-repository-publishing](skills/sydia-repository-publishing/SKILL.md) | End-to-end release: build → `publish_package` → `rebuild_repository` → verify (`list_packages`, `get_package`, `Packages` stanza, `Release` hashes, pool `sha256`) → tag the GitHub release → roll back with `delete_package`. Includes a failure playbook for `401`, `409`, `413`, `415`, `422` and "client can't see the package". | All of the above: [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp), [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp), [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template), [sydia-server](https://github.com/stev3fvcks/sydia-server) |
 
 Recommended order for a first release:
@@ -114,7 +114,8 @@ request. See [CONTRIBUTING.md](CONTRIBUTING.md) before adding a skill.
 | [sydia-server](https://github.com/stev3fvcks/sydia-server) | Self-hosted Rust/axum APT repository server. |
 | [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp) | MCP stdio server for health checks, package publishing, deletion and index rebuilds. |
 | [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp) | MCP stdio server for validating control files and creating, building and inspecting `.deb` packages. |
-| [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template) | GitHub template repository for deterministic `.deb` packages. |
+| [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template) | GitHub template repository for deterministic `.deb` packages, with sydia-sdk integration examples. |
+| [sydia-sdk](https://github.com/stev3fvcks/sydia-sdk) | Objective-C core (iOS 12+) and Swift overlay client SDK for the paid store, receipt verification and push. |
 | [sydia-skills](https://github.com/stev3fvcks/sydia-skills) | This repository. |
 
 ## License

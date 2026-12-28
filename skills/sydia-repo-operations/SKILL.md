@@ -1,6 +1,6 @@
 ---
 name: sydia-repo-operations
-description: Operate, secure, and verify a self-hosted sydia-server APT repository for jailbroken iOS packages. Use when starting or configuring sydia-server, writing its TOML config with listen, data_dir, max_upload_bytes, admin_token_file and [[repos]], generating or rotating admin tokens, enabling GPG signing, checking /healthz, publishing or deleting packages with curl, verifying Release, Packages and pool endpoints, diagnosing client refresh failures, or hardening TLS, bind address and upload limits.
+description: Operate, secure, and verify a self-hosted sydia-server APT repository for jailbroken iOS packages. Use when starting or configuring sydia-server, writing its TOML config with listen, data_dir, max_upload_bytes, admin_token_file and [[repos]], generating or rotating admin tokens, enabling GPG signing, checking /healthz, publishing or deleting packages with curl, verifying Release, Packages and pool endpoints, pricing paid packages and configuring the store/commerce, HMAC payment webhooks or Stripe, signed receipts, push notifications and plugin webhooks, diagnosing client refresh failures, or hardening TLS, bind address and upload limits.
 ---
 
 # Sydia repository operations
@@ -110,6 +110,48 @@ invalid_package`, `401` unauthorized, `409 already_exists`, `413` too large,
 `unsupported_architecture`. URL-encode version strings containing `:` as `%3A`
 in path parameters.
 
+## Paid packages, store and push (production)
+[sydia-server](https://github.com/stev3fvcks/sydia-server) 0.4 adds a paid-package store and in-house push service configured via `[commerce]` and `[[plugins]]`; full reference: `docs/store-and-push.md` in the sydia-server repository. State lives in `<data_dir>/.sydia/commerce/` (`state.json`, `receipt.key`, both `0600`) — back it up and keep it out of web roots.
+
+| Area | Endpoints (`/store/v1` public, `/api/v1` admin bearer) |
+| --- | --- |
+| Catalog | Admin `GET/PUT/DELETE /api/v1/repos/{repo}/store/products/{name}`; public `GET /store/v1/meta`, `/store/v1/products`, `/store/v1/repos/{repo}/products` |
+| Accounts | `POST /store/v1/accounts` (returns `account_token` and recovery key once); `POST /store/v1/accounts/recover`; `GET /store/v1/me/entitlements` |
+| Devices | `POST/GET /store/v1/me/devices`, `DELETE /store/v1/me/devices/{device_id}`; licensed downloads send account bearer and `X-Sydia-Device-Token` when device binding applies |
+| Orders/pay | `POST/GET /store/v1/orders`, `GET /store/v1/orders/{id}`, `POST /store/v1/webhooks/payments` (HMAC), `POST /store/v1/webhooks/stripe` (Stripe adapter) |
+| Download | `GET /store/v1/download/{repo}/{name}/{version}/{arch}` — entitlement-gated; never serve paid `.deb`s from the public pool |
+| Push | `POST /store/v1/push/devices`, `PUT /store/v1/push/devices/topics`, `DELETE /store/v1/push/devices`, `GET /store/v1/push/messages?after=<seq>&wait=<0..20>`; admin `POST /api/v1/repos/{repo}/push/notifications` |
+| Plugins | `POST /store/v1/plugins/{name}/push` (plugin `push_token` bearer + topic allow-list); outbound `order.paid`/`entitlement.granted` webhooks HMAC-signed |
+
+- **Price a package (server-side only):**
+  ```sh
+  curl -fsS -X PUT -H "$AUTH" -H "Content-Type: application/json" \
+    -d '{"price_cents": 299}' \
+    "$SYDIA_SERVER_URL/api/v1/repos/main/store/products/com.example.sydiatemplate"
+  ```
+  `DELETE` on the same path removes the price. Never put prices or payment
+  secrets in `control`, the package, or the repository.
+- **Anti-theft:** pricing writes `<repo>/.sydia/paid.json` and rebuilds indexes:
+  the package leaves `Packages`, `Packages.gz` and `Packages.xz` (root and named
+  paths) and its public pool `.deb` answers `404`; unpricing restores it. Only
+  licensed downloads work while it is paid.
+- **Payments:** `[commerce] enabled = true` requires `payment_webhook_secret` (≥32 chars, or `_file`); keep `allow_simulated_payments = false` in production. Providers call `POST /store/v1/webhooks/payments` with `X-Sydia-Signature: sha256=<hex(HMAC-SHA256(secret, raw_body))>` and `{"order_id","provider_txn_id","amount_cents"}`; the server checks the amount and marks the order paid idempotently. Stripe Checkout puts `checkout_url` on orders and completes them via `/store/v1/webhooks/stripe`; see the server's `docs/store-and-push.md` for Stripe keys and redirect URL settings.
+- **Receipts:** each entitlement carries an Ed25519-signed `receipt`;
+  `GET /store/v1/meta` publishes `receipt_public_key` for offline verification.
+  Back up `receipt.key` — losing it breaks offline checks of old receipts.
+- **Push:** devices register with topics to get `device_id`, `push_token` and
+  `topics`, then long-poll `/store/v1/push/messages` as bearer with
+  `after=<last seq>` and `wait=20`. Admin send:
+  ```sh
+  curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" \
+    -d '{"topic":"dev.sydia.welcome","title":"Update","body":"Version 1.0.1 is out"}' \
+    "$SYDIA_SERVER_URL/api/v1/repos/main/push/notifications"
+  ```
+- **Plugins:** `[[plugins]]` with `url`/`secret`/`events` sends HMAC-signed
+  outbound webhooks; `push_token` + `topics` allow your backend to call
+  `POST /store/v1/plugins/{name}/push` with topic restrictions enforced.
+- **Safety checks around pricing:** (1) Before: `[commerce]` enabled, webhook secret set, `allow_simulated_payments = false`, package published publicly. (2) After `PUT`: `GET $SYDIA_SERVER_URL/store/v1/products` and `/store/v1/repos/main/products` list the product with the expected `price_cents`; `/store/v1/meta` shows `enabled: true` and a `receipt_public_key`. (3) After `PUT`: public `Packages.gz` has no stanza (`gzip -dc … | grep -c '^Package: com.example.sydiatemplate$'` → `0`) and the old pool URL returns `404`. (4) Roll back with `DELETE`; confirm the stanza returns to `Packages.gz` and the pool URL returns `200`.
+
 ## Verify with curl
 ```sh
 export SYDIA_SERVER_URL="https://repo.sydia.dev"
@@ -200,10 +242,14 @@ deb [signed-by=/etc/apt/keyrings/sydia.gpg] https://repo.sydia.dev/ stable main
 | Client still sees old package list | Client cached the index; refresh again after confirming `Release` and `Packages.gz` changed on the server. Bump `Version` for every release. |
 | Management API returns `401` | Token missing, edited, or shorter than 32 chars (server fails closed); re-copy it from `admin_token_file` or env. |
 | Publish returns `413` / `422 unsupported_architecture` | Package exceeds `max_upload_bytes`; or add the package's architecture to the repo's `architectures` in the TOML and restart. |
+| Package vanished from `Packages` / pool returns `404` | It is priced as paid: expected anti-theft behavior. Check `GET /api/v1/repos/main/store/products`; `DELETE` the price to restore. |
+| Paid download returns `401`/`403 entitlement_required` | Missing/invalid account token, no entitlement, or missing/wrong `X-Sydia-Device-Token` when device binding is required. |
+| Order stuck pending after payment | Provider webhook failed signature/amount checks or Stripe webhook URL/secret is wrong; inspect `GET /api/v1/repos/main/store/orders` and server logs. |
 
 ## Related repositories
 [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp) ·
 [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp) ·
 [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template) ·
+[sydia-sdk](https://github.com/stev3fvcks/sydia-sdk) ·
 [Sydia](https://github.com/stev3fvcks/Sydia) ·
 [repository README](../../README.md)

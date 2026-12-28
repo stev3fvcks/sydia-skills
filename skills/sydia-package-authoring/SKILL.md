@@ -1,6 +1,6 @@
 ---
 name: sydia-package-authoring
-description: Author, validate, and build deterministic Debian (.deb) packages for jailbroken iOS (Cydia, Sileo, Zebra) using sydia-package-template or the sydia-package-mcp tools. Use when creating a tweak or utility package, editing control metadata (Package, Version, Architecture iphoneos-arm64 vs iphoneos-arm, Depends, Provides, Conflicts, Depiction, Icon, Description folding), placing payload files under layout/, writing preinst, postinst, prerm or postrm scripts, running validate_control or build_package, fixing control validation errors, or checking file modes and reproducibility.
+description: Author, validate, build, and sell deterministic Debian (.deb) packages for jailbroken iOS (Cydia, Sileo, Zebra) using sydia-package-template or the sydia-package-mcp tools. Use when creating a tweak or utility package, editing control metadata (Package, Version, Architecture iphoneos-arm64 vs iphoneos-arm, Depends, Provides, Conflicts, Depiction, Icon, Description folding), placing payload files under layout/, writing preinst, postinst, prerm or postrm scripts, running validate_control or build_package, fixing control validation errors, checking file modes and reproducibility, or selling a package and pushing updates through the sydia-server paid store with sydia-sdk.
 ---
 
 # Sydia package authoring
@@ -189,6 +189,36 @@ Both toolchains build deterministically: gzip-compressed tarballs, `uid`/`gid`
 - Keep the build offline and stdlib-only; do not add post-build shell steps
   that rewrite the `.deb` outside the builder.
 
+## Selling a package and pushing updates
+Pricing is **server-side only**. After publishing, mark the package paid with `PUT /api/v1/repos/{repo}/store/products/{name}` body `{"price_cents": N}` (admin bearer token, or the `sydia-server-mcp` equivalent); `DELETE` on the same path unprices it. Never put a price, payment secret, API key or plugin token in `control`, `layout/`, or scripts — anyone who downloads the `.deb` can read them. While paid, the package disappears from public `Packages*`/pool and is only fetched through the entitlement-gated `GET /store/v1/download/{repo}/{name}/{version}/{arch}`.
+
+Integrate [sydia-sdk](https://github.com/stev3fvcks/sydia-sdk) in your app or tweak: `SydiaSDK` is an Objective-C core (Foundation only, iOS 12+) and `SydiaSDKSwift` the Swift overlay (iOS 13+ offline Ed25519 receipt verification). Full guide and runnable samples live in [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template) (`docs/SydiaSDK.md`, `examples/SydiaSDKExample.swift`, `examples/SydiaSDKExample.m`); server reference is `docs/store-and-push.md` in [sydia-server](https://github.com/stev3fvcks/sydia-server).
+
+1. **Account:** `POST /store/v1/accounts` once; save `account_token` and the recovery key in the Keychain. `POST /store/v1/accounts/recover` restores an account from the recovery key.
+2. **Catalog:** fetch all products (`GET /store/v1/products`) or one repo (`GET /store/v1/repos/{repo}/products`); product metadata carries title, synopsis, version, architecture, section, sizeBytes, installedSizeKiB and sha256.
+3. **Buy:** `POST /store/v1/orders` returns an order; if Stripe Checkout is configured it includes `checkout_url` — open it. The provider adapter calls the server webhook (`/store/v1/webhooks/payments` HMAC or `/store/v1/webhooks/stripe`). Never grant access from client-side payment success; refresh `GET /store/v1/me/entitlements` instead.
+4. **Device binding:** register the device (`POST /store/v1/me/devices` / `registerDeviceWithID:name:`), persist its device token, and send `X-Sydia-Device-Token` with the account bearer on licensed downloads (`401`/`403 entitlement_required` when missing or not owned).
+5. **Verify + restore:** `GET /store/v1/me/entitlements` lists purchases and signed receipts; verify offline with `SydiaSDKSwift.verifyReceipt` using `receipt_public_key` from `GET /store/v1/meta`.
+6. **Push:** register a device/topic with `SydiaPushClient` and long-poll `/store/v1/push/messages`; send updates from the admin API or your plugin backend (`POST /store/v1/plugins/{name}/push` with the plugin push token, topic allow-list enforced). Outbound `order.paid`/`entitlement.granted` plugin webhooks are HMAC-signed with `X-Sydia-Signature`.
+
+```swift
+import SydiaSDKSwift
+
+let store = SydiaStoreClient(baseURL: URL(string: "https://repo.sydia.dev")!)
+store.createAccount { account, _ in
+    guard let account else { return }
+    Keychain.save(account.accountToken, for: "sydia.account") // also save recovery key
+    store.updateAccountToken(account.accountToken)
+}
+store.fetchProductsForRepo("main") { products, _ in
+    // product.priceCents is the server-side price; show product.formattedPrice
+}
+store.createOrder(forRepo: "main", product: "com.yourname.tweak") { order, _ in
+    guard let order, let url = order.checkoutURL else { return }
+    // open url in a web view; then fetchEntitlements and verifyReceipt
+}
+```
+
 ## Pre-publish checklist
 - [ ] `Package`, `Version`, `Architecture` match the intended release; `Version` was bumped.
 - [ ] Validation exits 0 with no unexpected warnings.
@@ -201,5 +231,6 @@ Next: use the `sydia-repository-publishing` skill. Related repos:
 [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp),
 [sydia-server](https://github.com/stev3fvcks/sydia-server),
 [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template),
+[sydia-sdk](https://github.com/stev3fvcks/sydia-sdk),
 [Sydia](https://github.com/stev3fvcks/Sydia), and the
 [repository README](../../README.md).

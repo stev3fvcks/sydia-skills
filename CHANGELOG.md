@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `sydia-repo-operations`: paid packages/store, server-side pricing, anti-theft
+  index/pool removal and restore, HMAC payment webhooks and Stripe adapter,
+  signed receipts/public key, push notifications, plugin webhooks/push token,
+  and pre/post-pricing safety checks.
+- `sydia-package-authoring`: selling a package and pushing updates with
+  server-side pricing, sydia-sdk in-app purchase/receipt verification/device
+  binding/push, and secret-handling rules.
+- `sydia-sdk` added to the canonical sibling-repository allowlist, README
+  catalog/related repositories and CONTRIBUTING repository list.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added

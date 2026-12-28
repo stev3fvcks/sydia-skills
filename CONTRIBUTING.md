@@ -24,6 +24,7 @@ Thanks for improving the Sydia agent skills.
    - [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp)
    - [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp)
    - [sydia-package-template](https://github.com/stev3fvcks/sydia-package-template)
+   - [sydia-sdk](https://github.com/stev3fvcks/sydia-sdk)
    - [Sydia](https://github.com/stev3fvcks/Sydia)
 
    If you cannot verify a flag or field, leave it out or describe the behavior
