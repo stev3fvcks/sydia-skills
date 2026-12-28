@@ -1,6 +1,6 @@
 # sydia-skills
 
-*Making the jailbreak community AI and modern open-source software development ready.*
+*Making the jailbreak community ready for AI and modern open-source software development.*
 
 Agent Skills for the Sydia ecosystem: operating a self-hosted APT repository,
 authoring jailbreak `.deb` packages, and publishing releases end to end.
@@ -9,6 +9,12 @@ Each skill is a standard [Agent Skills](https://agentskills.io) package — a
 `SKILL.md` file with YAML frontmatter (`name:` and `description:`) and an
 imperative, workflow-oriented body. They work with opencode, Claude Code, and
 other agents that load skills from a `skills/` directory.
+
+> The official deployment lives at <https://repo.sydia.dev/main/> (served by
+> `sydia-server` through a Cloudflare Tunnel) with the landing page at
+> <https://sydia.dev>. The examples in these skills use `repo.sydia.dev`;
+> substitute your own host when self-hosting.
+
 
 ## Catalog
 
@@ -100,6 +106,8 @@ request. See [CONTRIBUTING.md](CONTRIBUTING.md) before adding a skill.
 | Repository | What it is |
 | --- | --- |
 | [Sydia](https://github.com/stev3fvcks/Sydia) | SwiftUI iOS 18+ package manager app with the `SydiaCore` package. |
+| [sydia.dev](https://github.com/stev3fvcks/sydia.dev) | Landing page at <https://sydia.dev> served on Cloudflare Workers. |
+| [stev3ui](https://github.com/stev3fvcks/stev3ui) | Shared SwiftUI design system used by Sydia and fvcki0S. |
 | [sydia-server](https://github.com/stev3fvcks/sydia-server) | Self-hosted Rust/axum APT repository server. |
 | [sydia-server-mcp](https://github.com/stev3fvcks/sydia-server-mcp) | MCP stdio server for health checks, package publishing, deletion and index rebuilds. |
 | [sydia-package-mcp](https://github.com/stev3fvcks/sydia-package-mcp) | MCP stdio server for validating control files and creating, building and inspecting `.deb` packages. |

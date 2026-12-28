@@ -112,7 +112,7 @@ in path parameters.
 
 ## Verify with curl
 ```sh
-export SYDIA_SERVER_URL="https://repo.example.com"
+export SYDIA_SERVER_URL="https://repo.sydia.dev"
 export SYDIA_ADMIN_TOKEN="$(cat /etc/sydia/admin.token)"   # or read from your secret store
 AUTH="Authorization: Bearer $SYDIA_ADMIN_TOKEN"
 ```
@@ -165,8 +165,8 @@ AUTH="Authorization: Bearer $SYDIA_ADMIN_TOKEN"
 
 ## Client sources and how verification works
 ```
-deb [trusted=yes] https://repo.example.com/main/ stable main
-deb [signed-by=/etc/apt/keyrings/example-repo.gpg] https://repo.example.com/main/ stable main
+deb [trusted=yes] https://repo.sydia.dev/main/ stable main
+deb [signed-by=/etc/apt/keyrings/example-repo.gpg] https://repo.sydia.dev/main/ stable main
 ```
 
 - The URL ends with the repository segment (`/main/`), then come the suite

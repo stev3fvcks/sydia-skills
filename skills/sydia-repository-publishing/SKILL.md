@@ -26,7 +26,7 @@ indexes rebuilt, every layer verified, then a version tag on the package repo.
 ## 1. Toolchain and MCP wiring
 | Server | Environment variable | Meaning |
 | --- | --- | --- |
-| `sydia-server-mcp` | `SYDIA_SERVER_URL` | Base URL of sydia-server, e.g. `https://repo.example.com`. |
+| `sydia-server-mcp` | `SYDIA_SERVER_URL` | Base URL of sydia-server, e.g. `https://repo.sydia.dev`. |
 | `sydia-server-mcp` | `SYDIA_ADMIN_TOKEN` | Admin bearer token (≥32 chars). |
 | `sydia-server-mcp` | `SYDIA_MCP_ALLOWED_PATHS` | Colon-separated allowed roots for publishing local files. |
 | `sydia-server-mcp` | `SYDIA_MCP_MAX_UPLOAD_BYTES` | Client-side upload cap; keep at or below the server's `max_upload_bytes`. |
@@ -37,7 +37,7 @@ indexes rebuilt, every layer verified, then a version tag on the package repo.
 ```json
 {
   "mcp": {
-    "sydia-server": {"type": "local", "command": ["sydia-server-mcp"], "environment": {"SYDIA_SERVER_URL": "https://repo.example.com", "SYDIA_ADMIN_TOKEN": "…", "SYDIA_MCP_ALLOWED_PATHS": "/abs/path/to/debs"}},
+    "sydia-server": {"type": "local", "command": ["sydia-server-mcp"], "environment": {"SYDIA_SERVER_URL": "https://repo.sydia.dev", "SYDIA_ADMIN_TOKEN": "…", "SYDIA_MCP_ALLOWED_PATHS": "/abs/path/to/debs"}},
     "sydia-package": {"type": "local", "command": ["sydia-package-mcp"], "environment": {"SYDIA_PACKAGE_WORKSPACE": "/abs/path/to/workspace"}}
   }
 }
@@ -81,7 +81,7 @@ publish_package {"repo": "main", "path": "/abs/path/to/dist/com.example.sydiatem
 
 curl fallback:
 ```sh
-export SYDIA_SERVER_URL="https://repo.example.com"
+export SYDIA_SERVER_URL="https://repo.sydia.dev"
 export SYDIA_ADMIN_TOKEN="$(cat /path/to/admin.token)"
 DEB="/abs/path/to/dist/com.example.sydiatemplate_1.0.0_iphoneos-arm64.deb"
 SHA="$(shasum -a 256 "$DEB" | awk '{print $1}')"   # Linux: sha256sum "$DEB" | awk '{print $1}'
@@ -127,8 +127,8 @@ curl: `curl -fsS -X POST -H "Authorization: Bearer $SYDIA_ADMIN_TOKEN" "$SYDIA_S
    ```
 5. **Client source line and refresh.** The repository URL ends with `/main/`, then suite `stable` and component `main`:
    ```text
-   deb [trusted=yes] https://repo.example.com/main/ stable main
-   deb [signed-by=/etc/apt/keyrings/example-repo.gpg] https://repo.example.com/main/ stable main
+   deb [trusted=yes] https://repo.sydia.dev/main/ stable main
+   deb [signed-by=/etc/apt/keyrings/example-repo.gpg] https://repo.sydia.dev/main/ stable main
    ```
    `[trusted=yes]` is required for an **unsigned** server and disables index verification — use it only over HTTPS. For a GPG-signed server (`[signing] key_id`) pin the key with `signed-by=` instead. Refresh sources on the device and confirm the new version appears.
 
